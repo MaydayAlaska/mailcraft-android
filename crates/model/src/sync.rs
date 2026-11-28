@@ -853,6 +853,11 @@ pub struct SyncResult {
     /// The run was called off before it had done all there was to do (in the last piece).
     #[serde(skip_serializing_if = "is_false")]
     pub stopped: bool,
+    /// A server refused the password or token the run signed in with (not trouble reaching it):
+    /// asking the owner for it again is the cure. Said by the piece that met it, and kept by
+    /// [`SyncResult::absorb`].
+    #[serde(skip_serializing_if = "is_false")]
+    pub sign_in_refused: bool,
     /// How long this piece's part of the run took, and how many requests it made (#276).
     #[serde(skip_serializing_if = "Timings::is_empty")]
     pub timings: Timings,
@@ -938,9 +943,11 @@ impl SyncResult {
             progress: _,
             step: _,
             stopped: _,
+            sign_in_refused: _,
             timings: _,
         } = &later;
         (self.account, self.email) = (later.account, later.email);
+        self.sign_in_refused |= later.sign_in_refused;
         (self.partial, self.progress, self.step, self.stopped) = (later.partial, later.progress, later.step, later.stopped);
         self.timings.absorb(&later.timings);
         if !later.listed.is_empty() {

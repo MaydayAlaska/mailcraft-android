@@ -341,6 +341,7 @@ fn send_outbox(run: &mut Run) -> Vec<Message> {
     let mut smtp = match open_smtp_with(&request.account, request.secret(), &run.limits.patience, Some(run.cancel)) {
         Ok(smtp) => smtp,
         Err(e) => {
+            run.out.sign_in_refused |= e.is_refused_sign_in();
             run.failed(said!("Couldn't send mail"), &e);
             return sent;
         }
@@ -659,6 +660,7 @@ fn exchange<'a>(run: &mut Run<'a>, sent: &[Message], host: Host) -> Option<Imap<
     let mut imap = match open_imap_with(&request.account, request.secret(), &run.limits.patience, watched) {
         Ok(imap) => imap,
         Err(e) => {
+            run.out.sign_in_refused |= e.is_refused_sign_in();
             run.failed(said!("Couldn't check for new mail"), &e);
             // The copies that were to be kept there are not.
             run.out.unfiled.extend(owed);

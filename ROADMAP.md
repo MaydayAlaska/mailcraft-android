@@ -181,10 +181,11 @@ Not scheduled; in the order of how much each matters to someone leaving classic 
 the first people MailCraft is for. Each is a shortfall in [`docs/gaps.md`](docs/gaps.md).
 
 1. Shared mailboxes' calendars are read, changed where the owner may edit, and their meeting requests answered (#70, calendars 2 and 3); calendars opened by address are there too (#70, calendars 4); delegated calendars with their permissions are still to come (gap 5, #70).
-2. An Android app: the same program on a phone or tablet, for Microsoft accounts first, signing in
-   through the system's browser, with the mailbox kept on the device and a layout for a small
-   screen. Under way (`apps/mailcraft-android`, MB3: accounts and sign-in, the mail list, background
-   Send/Receive with new-mail notifications); not in a release yet.
+2. An Android app: the same program on a phone or tablet, for Microsoft accounts (signing in
+   through the system's browser) and IMAP accounts that sign in with a password, with the mailbox
+   kept on the device and a layout for a small screen. Under way (`apps/mailcraft-android`, MB3:
+   accounts and sign-in, the mail list, background Send/Receive with new-mail notifications; POP3
+   next); not in a release yet.
 3. Bringing an Outlook archive across: `.pst` files come in (#815); `.msg` files remain (gap 12).
 4. Printing messages, calendars and contacts (gap 15).
 5. Warnings before sending (a recipient who looks like someone the owner writes to but isn't, many

@@ -24,7 +24,8 @@ pub struct Preset {
     pub note: &'static str,
 }
 
-const APP_PASSWORD: &str = "This provider wants an app password (made in the account's security settings), not the everyday one.";
+/// The note of a provider that wants an app password, not the everyday one (a host may say so in its own words).
+pub const APP_PASSWORD: &str = "This provider wants an app password (made in the account's security settings), not the everyday one.";
 const MICROSOFT: &str = "Microsoft accounts sign in on Microsoft's own page; no password is typed here.";
 
 fn server(host: &str, port: u16, security: Security) -> Server {

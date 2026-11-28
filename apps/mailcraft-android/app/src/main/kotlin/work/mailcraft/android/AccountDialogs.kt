@@ -81,7 +81,11 @@ internal fun RemoveAccountCard(texts: Texts, account: AccountItem, actions: Acco
             Text(texts.t("Remove this account?"), style = MaterialTheme.typography.titleMedium)
             Text(account.email, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(
-                texts.t("Its mail on this phone and its sign-in are removed. Nothing is deleted from Microsoft's servers, and you can add the account again later."),
+                if (account.signsInWithPassword) {
+                    texts.t("Its mail on this phone and its password are removed. Nothing is deleted from your mail server, and you can add the account again later.")
+                } else {
+                    texts.t("Its mail on this phone and its sign-in are removed. Nothing is deleted from Microsoft's servers, and you can add the account again later.")
+                },
                 style = MaterialTheme.typography.bodyMedium,
             )
             if (failed) {

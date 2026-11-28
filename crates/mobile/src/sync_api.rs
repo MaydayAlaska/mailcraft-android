@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! What the apps call to send and receive mail and to sign an account in.
 //!
-//! Microsoft (Graph) accounts only for now: another kind of account says so, in words
+//! Microsoft (Graph) accounts, and IMAP accounts that sign in with a password (MB3.19): another
+//! kind of account says so, in words
 //! ([`SyncStatus::unsupported`], the answer of `sync_now`), and is never run, never silently
 //! skipped and never a crash.
 
@@ -28,7 +29,7 @@ const MOST_BUDGET_MS: u64 = 10 * 60 * 1000;
 #[uniffi::export]
 impl Core {
     /// Send and receive now, the owner having asked: starts a round of the accounts that are kept
-    /// in step through Microsoft Graph, and returns at once. Progress, new mail, a sign-in that has
+    /// in step through Microsoft Graph or IMAP, and returns at once. Progress, new mail, a sign-in that has
     /// to be redone and the end of the round come as events. `started` is false, with the reason
     /// for the owner, while Work Offline is on, with no network, with no account, or with only
     /// accounts of a kind that isn't sent and received here yet.

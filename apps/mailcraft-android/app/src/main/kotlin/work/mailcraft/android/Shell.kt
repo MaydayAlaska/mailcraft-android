@@ -378,7 +378,7 @@ private fun TodayTab(texts: Texts, data: ShellData, tasks: TasksActions, modifie
     )
 }
 
-/** The questions that float over whatever screen is showing: a permission to ask for, an account to remove. */
+/** The questions that float over whatever screen is showing: a permission, an account to remove, a password. */
 @Composable
 private fun AccountDialogs(texts: Texts, data: ShellData, actions: AccountActions) {
     data.accountsUi.question?.let { question ->
@@ -386,6 +386,7 @@ private fun AccountDialogs(texts: Texts, data: ShellData, actions: AccountAction
         PermissionQuestionDialog(texts, question, account?.email.orEmpty(), actions)
     }
     data.accountsUi.removing?.let { RemoveAccountDialog(texts, it, actions, data.accountsUi.removeFailed) }
+    data.accountsUi.password?.let { PasswordDialog(texts, it, actions.mail) }
 }
 
 /** The question that floats over whatever screen is showing while a sync waits for room. */

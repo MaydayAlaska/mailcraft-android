@@ -310,6 +310,7 @@ fn a_wrong_password_is_an_error_line_without_the_password() {
     assert!(result.errors[0].starts_with("Couldn't send mail: sign-in failed: "), "{}", result.errors[0]);
     assert!(result.errors[1].starts_with("Couldn't check for new mail: sign-in failed: "), "{}", result.errors[1]);
     assert!(result.folders.is_empty() && result.sent.is_empty());
+    assert!(result.sign_in_refused, "a host asks the owner for the password again");
     assert!(!format!("{result:?} {request:?}").contains("wrong-horse"));
     // The servers did get it, and wrote it back in their answers.
     assert!(imap.world().log.iter().any(|line| line.contains("wrong-horse")));
@@ -1004,6 +1005,8 @@ fn a_server_that_is_not_there_is_an_error_line() {
         let result = sync(&request(nowhere.clone(), local_folders()));
         result.errors.len() == 1
             && result.errors[0].starts_with("Couldn't check for new mail: couldn't reach 127.0.0.1: ")
+            // (Not reaching the server is no reason to ask for the password again.)
+            && !result.sign_in_refused
             && matches!(test_account(&nowhere, PASSWORD), Err(NetError::Connect { .. }))
     });
     assert!(refused, "a port nobody listens on was never said to be unreachable");

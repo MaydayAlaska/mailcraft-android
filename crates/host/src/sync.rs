@@ -37,8 +37,11 @@ use mailcraft_model::sync::{GraphMailResult, SyncPhase, Tokens};
 use mailcraft_model::{AccountKind, Id, OAuth};
 
 use crate::graph::{GraphRequest, GraphResult};
+
+mod imap;
 use crate::secrets::{SecretStore, secret_key};
 use crate::{Host, Platform};
+pub use imap::ImapRunner;
 
 /// What a call is told of its surroundings.
 pub struct Context<'a> {
@@ -97,6 +100,17 @@ pub struct SendReceive {
     /// Accounts the owner said "not now" to (a new account's first download, with no room for
     /// it yet on a phone): nothing starts for them by itself until [`hold`](Self::hold) lets go.
     held: HashSet<Id>,
+    /// IMAP accounts that sign in with a password are run here too ([`with_imap`](Self::with_imap)).
+    imap: bool,
+    /// How an IMAP account's run is done.
+    imap_runner: imap::ImapRunner,
+    /// The passwords of this session, by account: the owner's, or the credential store's. Never
+    /// saved by this, never in `Debug` output.
+    passwords: HashMap<Id, String>,
+    /// The password each IMAP run went with, until the run says whether the server took it.
+    trying: HashMap<Id, String>,
+    /// Most of each folder's newest messages an IMAP run brings down (0: as the mailbox says).
+    imap_cap: u32,
 }
 
 impl Default for SendReceive {
@@ -111,6 +125,11 @@ impl Default for SendReceive {
             written: Vec::new(),
             graph_only: false,
             held: HashSet::new(),
+            imap: false,
+            imap_runner: imap::real_runner(),
+            passwords: HashMap::new(),
+            trying: HashMap::new(),
+            imap_cap: 0,
         }
     }
 }
@@ -126,8 +145,8 @@ struct Running {
     account: Id,
     quiet: bool,
     opening: u64,
-    pieces: Receiver<GraphMailResult>,
-    answer: Receiver<GraphResult>,
+    /// What the run hands back, as its kind of account does.
+    leg: Leg,
     /// What waited to go once its first piece was in: more than that was made here since (the
     /// run look calls the run off).
     baseline: Option<usize>,
@@ -139,6 +158,13 @@ struct Running {
     errors: Vec<String>,
     /// The run reads every folder (its plan's full sweep).
     full: bool,
+}
+
+/// What a run hands back: a Microsoft account's pieces of mail and its answer, or an IMAP
+/// account's pieces ([`imap`]).
+enum Leg {
+    Graph { pieces: Receiver<GraphMailResult>, answer: Receiver<GraphResult> },
+    Imap(imap::ImapLeg),
 }
 
 /// What [`SendReceive::adopt_tokens`] did.
@@ -183,6 +209,9 @@ pub enum Step {
     LeftOut { account: Id, why: Left },
     /// The account is kept in step another way, which the front end runs.
     Unsupported { account: Id, kind: AccountKind },
+    /// An IMAP account's run somebody asked for has no password: the binding asks the owner for
+    /// it and hands it in ([`SendReceive::adopt_password`]), then starts the round again.
+    Password { account: Id, address: String },
 }
 
 /// What [`SendReceive::take_result`] took in.
@@ -201,6 +230,9 @@ pub enum Taken {
     SignInAgain { account: Id, consent: bool },
     /// The tokens were somebody else's: the run is over and they were not kept.
     WrongPerson { account: Id },
+    /// An IMAP account's server refused its password: the run is over and the password is
+    /// forgotten (here and in the credential store), so that the owner is asked again.
+    PasswordRefused { account: Id, errors: Vec<String> },
 }
 
 impl SendReceive {
@@ -244,8 +276,13 @@ impl SendReceive {
     /// Whether a round may include `account` (always, unless [`graph_only`](Self::graph_only) or
     /// it is [held](Self::hold)).
     pub fn eligible(&self, session: &Session, account: Id) -> bool {
-        !self.held.contains(&account)
-            && (!self.graph_only || session.mailbox.account(account).is_some_and(|a| a.kind == AccountKind::Microsoft && !a.is_shared()))
+        !self.held.contains(&account) && (!self.graph_only || session.mailbox.account(account).is_some_and(|a| self.runs_here(a)))
+    }
+
+    /// Whether this runs `a`'s mail itself: a Microsoft account of its own, and an IMAP account
+    /// that signs in with a password when [`with_imap`](Self::with_imap) is on.
+    fn runs_here(&self, a: &mailcraft_model::Account) -> bool {
+        !a.is_shared() && (a.kind == AccountKind::Microsoft || (self.imap && imap::runs(a)))
     }
 
     /// The accounts with a server that a round may include.
@@ -292,6 +329,8 @@ impl SendReceive {
     /// signed out). A run under way is called off and let go of.
     pub fn forget(&mut self) {
         self.tokens.clear();
+        self.passwords.clear();
+        self.trying.clear();
         self.mail_covered.clear();
         self.drop_run();
     }
@@ -454,6 +493,9 @@ impl SendReceive {
     /// Whether `account`'s run can go ahead with nobody asked anything: its sign-in is at hand.
     fn can_start_quietly(&self, session: &Session, ctx: &Context, account: Id) -> bool {
         let Some(a) = session.mailbox.account(account) else { return false };
+        if self.imap && imap::runs(a) && !a.is_shared() {
+            return self.password_for(session, ctx, account).is_some();
+        }
         a.kind == AccountKind::Microsoft && !a.is_shared() && self.refresh_for(session, ctx, account).is_some()
     }
 
@@ -505,6 +547,10 @@ impl SendReceive {
             session.sync_progress.leave_out(account);
             return Step::LeftOut { account, why: Left::Gone };
         };
+        // An IMAP account that signs in with a password, when this runs those.
+        if self.imap && imap::runs(a) && !a.is_shared() {
+            return self.start_imap(host, session, ctx, account, quiet);
+        }
         // (A shared mailbox is read with its owner's sign-in, and is the window's for now.)
         // The front end runs it (and says so in Send/Receive Progress, or leaves it out there).
         if a.kind != AccountKind::Microsoft || a.is_shared() {
@@ -584,8 +630,7 @@ impl SendReceive {
             account,
             quiet,
             opening: session.openings(),
-            pieces,
-            answer,
+            leg: Leg::Graph { pieces, answer },
             baseline: None,
             called_off: false,
             stopped: false,
@@ -605,11 +650,15 @@ impl SendReceive {
             self.drop_run();
             return Taken::Nothing;
         }
+        if matches!(running.leg, Leg::Imap(_)) {
+            return self.take_imap(session, ctx);
+        }
+        let Leg::Graph { pieces, answer } = &running.leg else { return Taken::Nothing };
         let mut piece_taken = false;
         let mut over = false;
         // A few a call: each one changes the lists, and the caller should stay quick.
         for _ in 0..4 {
-            match running.pieces.try_recv() {
+            match pieces.try_recv() {
                 Ok(piece) => {
                     piece_taken = true;
                     // New mail may be waiting to be fetched whole: the background looks again.
@@ -657,7 +706,7 @@ impl SendReceive {
         if !over {
             return if piece_taken { Taken::Piece } else { Taken::Pending };
         }
-        let (mut result, answered) = match running.answer.try_recv() {
+        let (mut result, answered) = match answer.try_recv() {
             Ok(r) => (r, true),
             Err(TryRecvError::Empty) => return Taken::Pending,
             Err(TryRecvError::Disconnected) => {

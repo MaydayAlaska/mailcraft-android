@@ -36,6 +36,8 @@ pub mod signin;
 mod signin_tests;
 pub mod sync;
 #[cfg(test)]
+mod sync_imap_tests;
+#[cfg(test)]
 mod sync_tests;
 pub mod tasks;
 pub mod tasks_job;

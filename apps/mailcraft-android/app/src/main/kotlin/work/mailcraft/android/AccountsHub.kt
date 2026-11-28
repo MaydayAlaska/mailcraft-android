@@ -124,6 +124,8 @@ internal class AccountsHub(
         copy = copy,
         retrySave = { saveNow() },
         signedIn = { account, keep, added -> firstSync(account, keep, added) },
+        // A password handed in: that account's mail comes at once.
+        passwordGiven = { account -> syncNow(account) },
     )
 
     /** The accounts as the window has them now. */
@@ -257,6 +259,7 @@ internal class AccountsHub(
         when (event) {
             is Event.PermissionQuestion -> controller.askFor(event.account, PermissionKind.of(event.permission))
             is Event.SignInNeeded -> controller.signInNeeded(event.account)
+            is Event.PasswordNeeded -> controller.mail.passwordNeeded(event.account)
             // (Synchronisation and every other change: what the window shows is read again.)
             is Event.RevChanged -> reloads.update { it + 1 }
             is Event.SyncFinished -> if (!pulling.get()) {

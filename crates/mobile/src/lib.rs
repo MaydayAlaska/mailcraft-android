@@ -40,6 +40,7 @@ mod keep;
 mod limits;
 mod links;
 mod list;
+mod mail_accounts;
 mod message;
 mod people_tasks;
 mod pictures;
@@ -90,6 +91,8 @@ mod list_tests;
 #[cfg(test)]
 mod long_text_tests;
 #[cfg(test)]
+mod mail_accounts_tests;
+#[cfg(test)]
 mod people_tasks_tests;
 #[cfg(test)]
 mod pictures_tests;
@@ -131,6 +134,7 @@ pub use error::{CoreError, HostError};
 pub use events::{Event, EventSink, StorageNotice};
 pub use fetch::{FetchFailure, OpenState, ServerSearchAnswer};
 pub use limits::{DeviceStorage, DownloadSettings, KeepWindow};
+pub use mail_accounts::{Encryption, MailAccountOutcome, MailAccountSetup, MailServer, MailSettings};
 pub use platform::{NetworkKind, NotificationRecord, NotificationTopic, NotifiedMessage, Platform, RedirectKind, SecretStore, TroubleKind};
 pub use records::*;
 pub use reminders::{MAX_SCHEDULED, MAX_SKIPPED, ReminderKind, ReminderSchedule, ScheduledReminder};

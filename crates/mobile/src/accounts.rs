@@ -481,6 +481,10 @@ impl Core {
     /// its sign-in from the platform's credential store. Nothing on the server is touched. The
     /// sign-in is removed only once the account is.
     pub async fn remove_account(&self, account: u64) -> Result<(), CoreError> {
+        // An account that signs in with a password (IMAP) has its own entry in the store.
+        if self.call(move |s| Ok(s.mailbox.account(account).is_some_and(|a| a.kind == AccountKind::Imap))).await? {
+            return self.remove_password_account(account).await;
+        }
         let email = self.email_of(account).await?;
         // One job: the account goes and, when no other account has its address, so does its sign-in,
         // whatever becomes of the caller (a shutdown between two calls would leave the credential).
@@ -507,6 +511,25 @@ impl Core {
 }
 
 impl Core {
+    /// [`Core::remove_account`] for an account that signs in with a password: the account goes,
+    /// then its password, from the session and from the platform's credential store.
+    async fn remove_password_account(&self, account: u64) -> Result<(), CoreError> {
+        let (platform, sync) = (self.native.clone(), self.sync.clone());
+        self.call(move |s| {
+            let Some(a) = s.mailbox.account(account).filter(|a| a.kind == AccountKind::Imap).cloned() else {
+                return Err(CoreError::Failed { reason: "there is no such account".to_string() });
+            };
+            s.run("account.remove", &json!({"id": account})).map_err(CoreError::from)?;
+            sync.cancel_fetches(Some(account));
+            sync.forget_password_of(account);
+            if let Some(store) = mailcraft_host::Platform::secrets(platform.as_ref()) {
+                store.delete(&mailcraft_host::secrets::secret_key("password", &a));
+            }
+            Ok(())
+        })
+        .await
+    }
+
     /// The one sign-in on the page of a phone, for Add Account and for an account signing in
     /// again ([`Core::sign_in`]): one at a time, its redirect handed over by
     /// [`Core::hand_back_redirect`] and called off by [`Core::cancel_sign_in`]. Gives who signed in

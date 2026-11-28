@@ -242,8 +242,11 @@ impl Core {
         };
         let (jobs, inbox) = mpsc::sync_channel::<Job>(MAX_WAITING_JOBS);
         let memory_budget = host.memory_budget();
-        // The phone runs Microsoft (Graph) accounts only, for a clock-started round as for an asked one.
-        let mut send_receive = send_receive.graph_only();
+        // The phone runs Microsoft (Graph) accounts and IMAP accounts that sign in with a password
+        // (MB3.19), for a clock-started round as for an asked one; an IMAP run brings down at most
+        // the newest of each folder that a phone keeps.
+        let mut send_receive = send_receive.graph_only().with_imap();
+        send_receive.set_imap_cap(crate::mail_accounts::IMAP_NEWEST);
         // Held before the driver starts, so that its first wake already leaves them out (an
         // account that is gone is let go when the app says the hold again: `hold_background_sync`).
         for account in held.iter().take(MOST_HELD) {

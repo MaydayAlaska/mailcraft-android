@@ -29,8 +29,23 @@ internal class AccountsController(
     private val copy: (String) -> Unit,
     private val retrySave: suspend () -> Unit = {},
     private val signedIn: suspend (account: ULong, keep: KeepChoice, added: Boolean) -> Unit = { _, _, _ -> },
+    private val passwordGiven: suspend (account: ULong) -> Unit = {},
 ) {
     val ui = MutableStateFlow(AccountsUi())
+
+    /** Accounts that sign in with a password: Add Account's form for them, and the password question. */
+    val mail = MailSetupController(
+        api = api,
+        scope = scope,
+        texts = texts,
+        ui = ui,
+        added = { account ->
+            changed()
+            signedIn(account, KeepChoice(), true)
+        },
+        given = passwordGiven,
+        accounts = accounts,
+    )
 
     fun actions(): AccountActions = AccountActions(
         onEmail = ::typed,
@@ -52,6 +67,8 @@ internal class AccountsController(
         onRestartInterrupted = ::restartInterrupted,
         onDismissInterrupted = ::dismissInterrupted,
         onRetrySave = { scope.launch { retrySave() } },
+        mail = mail.actions(),
+        onPasswordAgain = mail::askPassword,
     )
 
     /** The kept mailbox can't be written this session: the screens say so. */
@@ -99,13 +116,13 @@ internal class AccountsController(
         is AddAccountState.Form -> add.keep
         is AddAccountState.Approval -> add.keep
         is AddAccountState.Waiting -> add.keep
-        is AddAccountState.Done -> KeepChoice()
+        is AddAccountState.Mail, is AddAccountState.Done -> KeepChoice()
     }
 
     private fun emailOf(add: AddAccountState): String? = when (add) {
         is AddAccountState.Form -> add.email
         is AddAccountState.Approval -> add.email
-        is AddAccountState.Waiting, is AddAccountState.Done -> null
+        is AddAccountState.Waiting, is AddAccountState.Mail, is AddAccountState.Done -> null
     }
 
     /** Which sign-in owns the Add Account screen: a result of an earlier one is never shown. */

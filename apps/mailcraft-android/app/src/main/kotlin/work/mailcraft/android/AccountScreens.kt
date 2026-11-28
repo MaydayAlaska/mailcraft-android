@@ -52,7 +52,7 @@ private val Gap = 12.dp
 private val Spinner = 28.dp
 private val ChipGap = 8.dp
 
-/** Add Account: Microsoft first. Its three faces are the form, the wait, and what to do when an administrator has to approve. */
+/** Add Account: Microsoft first, then any other mail account. Its faces are the form, the wait, what to do when an administrator has to approve, and the form for an account that signs in with a password. */
 @Composable
 internal fun AddAccountScreen(texts: Texts, state: AddAccountState, actions: AccountActions, onBack: () -> Unit) {
     Scaffold(
@@ -73,6 +73,7 @@ internal fun AddAccountScreen(texts: Texts, state: AddAccountState, actions: Acc
                 is AddAccountState.Form -> AddAccountForm(texts, state, actions)
                 is AddAccountState.Waiting -> SignInWaiting(texts, actions.onCancelSignIn)
                 is AddAccountState.Approval -> ApprovalHelp(texts, state, actions)
+                is AddAccountState.Mail -> MailAccountForm(texts, state.form, actions.mail)
                 is AddAccountState.Done -> Unit
             }
         }
@@ -101,6 +102,8 @@ private fun AddAccountForm(texts: Texts, state: AddAccountState.Form, actions: A
     Button(onClick = actions.onSignIn, modifier = Modifier.fillMaxWidth()) {
         Text(texts.t("Sign in with Microsoft"))
     }
+    HorizontalDivider(modifier = Modifier.padding(vertical = Gap))
+    OtherAccountOffer(texts, actions.mail)
 }
 
 /** What the phone keeps of the new account's mail: the defaults chosen, so the owner can just go on. */
@@ -189,7 +192,7 @@ internal fun NoAccount(texts: Texts, onAdd: () -> Unit, modifier: Modifier = Mod
     ) {
         Text(texts.t("No account yet"), style = MaterialTheme.typography.titleMedium)
         Text(
-            texts.t("Add a Microsoft account to read your mail here."),
+            texts.t("Add an email account to read your mail here."),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -211,11 +214,16 @@ internal fun AccountsPage(texts: Texts, accounts: List<AccountItem>, ui: Account
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            PermissionKind.entries.forEach { kind ->
-                PermissionRow(texts, account, kind, ui.statuses[StatusKey(account.id, kind)] ?: PermissionStatus.Checking, actions) {
-                    // Add Account opens with the address as its hint.
-                    actions.onSignInAgain(account)
-                    onAdd()
+            // (Permissions are Microsoft's; an account that signs in with a password has that instead.)
+            if (account.signsInWithPassword) {
+                TextButton(onClick = { actions.onPasswordAgain(account) }) { Text(texts.t("Change password")) }
+            } else {
+                PermissionKind.entries.forEach { kind ->
+                    PermissionRow(texts, account, kind, ui.statuses[StatusKey(account.id, kind)] ?: PermissionStatus.Checking, actions) {
+                        // Add Account opens with the address as its hint.
+                        actions.onSignInAgain(account)
+                        onAdd()
+                    }
                 }
             }
             TextButton(onClick = { actions.onRemoveAsk(account) }) { Text(texts.t("Remove account")) }

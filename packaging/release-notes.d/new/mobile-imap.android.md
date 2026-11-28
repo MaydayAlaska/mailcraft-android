@@ -1,0 +1,1 @@
+- Android: add any email account that works over IMAP and SMTP (Gmail and iCloud with an app password, Yahoo, Fastmail, your own provider's): MailCraft suggests the servers from your address, or you type them in yourself, and checks your password before the account is added. If a server stops accepting your password, the app asks you for it again.

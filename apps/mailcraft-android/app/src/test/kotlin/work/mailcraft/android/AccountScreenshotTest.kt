@@ -119,6 +119,27 @@ class AccountScreenshotTest {
     fun settingsRowsLight100() = shoot("settings_with_accounts_light_100", false, 1f) { AccountShots.SettingsRows() }
 
     @Test
+    fun mailAddressLight100() = shoot("add_mail_account_light_100", false, 1f) { AccountShots.MailAddress() }
+
+    @Test
+    fun mailAddressDark200() = shoot("add_mail_account_dark_200", true, 2f, tall = true) { AccountShots.MailAddress() }
+
+    @Test
+    fun mailServersLight100() = shoot("add_mail_servers_light_100", false, 1f, tall = true) { AccountShots.MailServers() }
+
+    @Test
+    fun mailServersDark100() = shoot("add_mail_servers_dark_100", true, 1f, tall = true) { AccountShots.MailServers() }
+
+    @Test
+    fun mailOutsideLight100() = shoot("add_mail_outside_light_100", false, 1f, tall = true) { AccountShots.MailServers(outside = true) }
+
+    @Test
+    fun passwordAgainLight100() = shoot("password_again_light_100", false, 1f) { AccountShots.PasswordAgain() }
+
+    @Test
+    fun passwordAgainDark200() = shoot("password_again_dark_200", true, 2f) { AccountShots.PasswordAgain() }
+
+    @Test
     fun noAccountMailDark100() = shoot("mail_no_account_dark_100", true, 1f) { AccountShots.NoAccountMail() }
 }
 

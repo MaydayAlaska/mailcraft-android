@@ -155,7 +155,7 @@ internal sealed interface GrantResult {
 }
 
 /** What the screens ask of the core about accounts: one seam, so that they run without the library. */
-internal interface AccountsApi {
+internal interface AccountsApi : MailAccountsApi {
     /** Signs in to add an account; [keep] is what the phone keeps of a new account's mail. */
     suspend fun signIn(email: String, keep: KeepChoice): SignInResult
 
@@ -173,7 +173,9 @@ internal interface AccountsApi {
 }
 
 /** [AccountsApi] over the Rust core. What it hands the screens carries no token: the core keeps those. */
-internal class CoreAccounts(private val core: Core, private val handback: SignInHandback) : AccountsApi {
+internal class CoreAccounts(private val core: Core, private val handback: SignInHandback) :
+    AccountsApi,
+    MailAccountsApi by CoreMailAccounts(core) {
     override suspend fun signIn(email: String, keep: KeepChoice): SignInResult {
         // (If the system closes the app while the page is open, the next start knows this was under way.)
         // One at a time: a second is refused here and leaves the first's hand-back as it is.
@@ -261,6 +263,9 @@ internal sealed interface Notice {
 
     class Failed(val reason: String) : Notice
 
+    /** The address the owner typed for another kind of account is a Microsoft one. */
+    data object Microsoft : Notice
+
     /** The notice in plain words; what a person can do next is in it. */
     fun text(texts: Texts): String = when (this) {
         Declined -> texts.t("Microsoft's page came back without signing you in. You can try again.")
@@ -269,6 +274,7 @@ internal sealed interface Notice {
         OrganisationBlocks -> texts.t("Your organisation's rules (Conditional Access) don't allow MailCraft to sign you in on this phone. This is your organisation's policy, not a fault in MailCraft or in your phone. Ask the people who run your organisation's mail whether sign-in from this kind of app can be allowed.")
         NoBrowser -> texts.t("MailCraft couldn't open a browser for Microsoft's page. Install or enable a browser, then try again.")
         is Failed -> texts.t("The sign-in didn't go through.") + reason.takeIf { it.isNotBlank() }?.let { "\n$it" }.orEmpty()
+        Microsoft -> texts.t("This is a Microsoft address. Sign in with Microsoft below: no password is typed in MailCraft.")
     }
 }
 
@@ -282,6 +288,9 @@ internal sealed interface AddAccountState {
 
     /** An administrator has to approve MailCraft first: what to do next. */
     data class Approval(val email: String, val link: String?, val copied: Boolean = false, val keep: KeepChoice = KeepChoice()) : AddAccountState
+
+    /** The form for an account that signs in with a password (IMAP, with SMTP for what is sent). */
+    data class Mail(val form: MailForm) : AddAccountState
 
     /** An account is in: the screen closes. */
     data class Done(val account: ULong) : AddAccountState
@@ -364,6 +373,8 @@ internal data class AccountsUi(
     val saveFailed: Boolean = false,
     /** A sign-in was lost to the system closing the app: the address it was for ("" if unknown). */
     val interrupted: String? = null,
+    /** The password the owner is asked for, for an account that signs in with one. */
+    val password: PasswordAsk? = null,
 )
 
 /** What the account screens ask of the app: one entry for each thing the owner can do there. */
@@ -394,4 +405,8 @@ internal class AccountActions(
     val onDismissInterrupted: () -> Unit = {},
     /** Tries the failed save of the mailbox again now. */
     val onRetrySave: () -> Unit = {},
+    /** Accounts that sign in with a password: Add Account's form and the password question. */
+    val mail: MailActions = MailActions(),
+    /** The owner asks to type an account's password again. */
+    val onPasswordAgain: (AccountItem) -> Unit = {},
 )

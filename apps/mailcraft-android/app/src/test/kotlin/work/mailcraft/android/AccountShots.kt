@@ -17,7 +17,7 @@ internal object AccountShots {
     private val folders = listOf(FolderItem(1u, null, "Inbox", "inbox", 2u), FolderItem(2u, null, "Sent Items", "sent", 0u))
 
     private val ada = AccountItem(1u, "Ada Example", "ada@example.org", folders)
-    private val bo = AccountItem(2u, "Bo Lumen", "bo@lumen.example", listOf(FolderItem(3u, null, "Inbox", "inbox", 0u)))
+    private val bo = AccountItem(2u, "Bo Lumen", "bo@lumen.example", listOf(FolderItem(3u, null, "Inbox", "inbox", 0u)), AccountItem.KIND_IMAP)
 
     private val statuses = mapOf(
         StatusKey(1u, PermissionKind.Tasks) to PermissionStatus.Allowed,
@@ -50,6 +50,36 @@ internal object AccountShots {
     @Composable
     fun AddForm(notice: Notice? = null) = Themed {
         AddAccountScreen(EnglishTexts, AddAccountState.Form("ada@lumen.example", notice), none, onBack = {})
+    }
+
+    private val mailForm = MailForm(email = "ada@lumen.example", name = "Ada Lumen", password = "invented")
+
+    private val servers = mailForm.copy(
+        stage = MailStage.Servers,
+        username = "ada@lumen.example",
+        inHost = "imap.lumen.example",
+        outHost = "smtp.lumen.example",
+        outSecurity = ServerSecurity.StartTls,
+        outPort = "587",
+    )
+
+    /** Add Account's form for another kind of account: the address part. */
+    @Composable
+    fun MailAddress() = Themed {
+        AddAccountScreen(EnglishTexts, AddAccountState.Mail(mailForm), none, onBack = {})
+    }
+
+    /** The servers, with the question about one outside the address's domain and a notice. */
+    @Composable
+    fun MailServers(outside: Boolean = false) = Themed {
+        val form = if (outside) servers.copy(inHost = "mail.hosting.example", outside = listOf("mail.hosting.example")) else servers.copy(service = "Lumen Mail", appPassword = true, notice = refusedText(EnglishTexts, true, ""))
+        AddAccountScreen(EnglishTexts, AddAccountState.Mail(form), none, onBack = {})
+    }
+
+    /** The password a server refused, asked for again. */
+    @Composable
+    fun PasswordAgain() = Themed {
+        Box(modifier = Modifier.padding(16.dp)) { PasswordCard(EnglishTexts, PasswordAsk(2u, "bo@lumen.example", "invented", refused = true), MailActions()) }
     }
 
     @Composable

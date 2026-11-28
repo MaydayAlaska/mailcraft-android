@@ -25,6 +25,9 @@ pub enum Event {
     SyncLog { line: String },
     /// The account's sign-in has to be done again: the app opens the provider's page.
     SignInNeeded { account: u64 },
+    /// An account that signs in with a password (IMAP) has none, or its server refused it: the
+    /// app asks the owner and hands it in with `Core::set_account_password`.
+    PasswordNeeded { account: u64 },
     /// The owner is asked to allow something before it is done (a permission for To Do, a shared
     /// mailbox, sending as one). The app asks in its own words and, on a yes, calls
     /// `Core::grant_permission`: never answered for the owner.
@@ -67,6 +70,7 @@ impl Shed for Event {
             Event::RevChanged { .. } => Weight::Replaced,
             Event::Notification { .. } | Event::ReminderScheduleChanged | Event::SyncFinished { .. } => Weight::Notice,
             Event::SignInNeeded { .. }
+            | Event::PasswordNeeded { .. }
             | Event::PermissionQuestion { .. }
             | Event::StorageNotice { .. }
             | Event::SaveFailed { .. }

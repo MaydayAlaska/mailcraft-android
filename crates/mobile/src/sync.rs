@@ -157,6 +157,9 @@ pub struct SyncStatus {
     pub messages: Vec<String>,
     /// Accounts whose sign-in has to be done again ([`crate::Core::sign_in`]).
     pub needs_sign_in: Vec<u64>,
+    /// Accounts that sign in with a password and have none that works: the app asks the owner
+    /// ([`crate::Core::set_account_password`]).
+    pub needs_password: Vec<u64>,
     /// Accounts of a kind this version doesn't send and receive on the phone.
     pub unsupported: Vec<UnsupportedAccount>,
 }
@@ -208,6 +211,7 @@ pub(crate) struct Inner {
     pub(crate) last_errors: Vec<String>,
     last_summary: Option<SyncSummary>,
     pub(crate) needs_sign_in: BTreeSet<u64>,
+    pub(crate) needs_password: BTreeSet<u64>,
     unsupported: BTreeMap<u64, AccountKind>,
     last_progress: Option<(u64, String, u64, u64)>,
     waiters: Vec<Arc<Queue<Wake>>>,
@@ -269,11 +273,12 @@ fn mail_pending(session: &Session, running: Option<u64>, account: u64) -> bool {
 
 /// The account a pull for `only` brings: that account; a shared mailbox's owner (the phone reads
 /// no shared mailbox of its own); every account (`None`) for one that is gone or of a kind the
-/// phone doesn't run, as a pull did before it could bring one account alone.
+/// phone doesn't run (it runs Microsoft accounts and IMAP ones that sign in with a password), as a pull did before it could bring one account alone.
 fn pull_scope(session: &Session, only: Option<u64>) -> Option<u64> {
     let account = session.mailbox.account(only?)?;
     let own = session.mailbox.account(account.shared_of.unwrap_or(account.id))?;
-    (own.kind == AccountKind::Microsoft && !own.is_shared()).then_some(own.id)
+    let runs = own.kind == AccountKind::Microsoft || (own.kind == AccountKind::Imap && own.oauth.is_none());
+    (runs && !own.is_shared()).then_some(own.id)
 }
 
 /// The device's log line for a pull to refresh whose mail is in: the time since the owner asked.
@@ -430,6 +435,28 @@ impl SyncHost {
         drop(inner);
         self.pacer.poke();
         adopted
+    }
+
+    /// The password the owner typed for an account that signs in with one, taken in for the
+    /// session (and for the credential store once a server takes it): false when it is refused.
+    pub(crate) fn adopt_password(&self, session: &Session, account: u64, password: &str) -> bool {
+        let mut inner = self.lock();
+        let secrets = self.host.platform().secrets();
+        let ctx = self.context(session, secrets.as_deref());
+        let kept = inner.sr.adopt_password(session, &ctx, account, password) == Adopted::Kept;
+        if kept {
+            inner.needs_password.remove(&account);
+        }
+        drop(inner);
+        self.pacer.poke();
+        kept
+    }
+
+    /// Forget what the session holds of a removed account's password.
+    pub(crate) fn forget_password_of(&self, account: u64) {
+        let mut inner = self.lock();
+        inner.sr.forget_password_of(account);
+        inner.needs_password.remove(&account);
     }
 
     /// The refresh token a sign-in for a permission brought, taken in as the account's newest
@@ -660,6 +687,7 @@ impl SyncHost {
             running: inner.active || inner.sr.busy() || !session.driver.round.queue.is_empty(),
             messages: inner.last_errors.clone(),
             needs_sign_in: inner.needs_sign_in.iter().copied().collect(),
+            needs_password: inner.needs_password.iter().copied().collect(),
             unsupported: inner.unsupported.keys().map(|account| UnsupportedAccount { account: *account, message: message.clone() }).collect(),
         }
     }
@@ -728,6 +756,7 @@ impl SyncHost {
                 inner.ran = false;
                 inner.errors.clear();
                 inner.needs_sign_in.clear();
+                inner.needs_password.clear();
                 inner.round_began = Some(Instant::now());
             }
             inner.active = true;
@@ -981,6 +1010,8 @@ impl SyncHost {
         match taken {
             Taken::Done { account, errors } => {
                 self.log_run(inner, session, account, if errors.is_empty() { "done" } else { "done with problems" });
+                // (Its server took the password it went with.)
+                inner.needs_password.remove(&account);
                 for line in errors {
                     add_error(&mut inner.errors, line);
                 }
@@ -989,6 +1020,14 @@ impl SyncHost {
                 self.log_run(inner, session, account, "sign-in needed");
                 inner.needs_sign_in.insert(account);
                 self.sink.push(Event::SignInNeeded { account });
+            }
+            Taken::PasswordRefused { account, errors } => {
+                self.log_run(inner, session, account, "password refused");
+                for line in errors {
+                    add_error(&mut inner.errors, line);
+                }
+                inner.needs_password.insert(account);
+                self.sink.push(Event::PasswordNeeded { account });
             }
             Taken::WrongPerson { account } => {
                 self.log_run(inner, session, account, "somebody else's sign-in");
@@ -1017,13 +1056,22 @@ impl SyncHost {
                 inner.needs_sign_in.insert(account);
                 self.sink.push(Event::SignInNeeded { account });
             }
+            Step::Password { account, .. } => {
+                inner.needs_password.insert(account);
+                self.sink.push(Event::PasswordNeeded { account });
+            }
             Step::Unsupported { account, kind } => {
                 session.sync_progress.leave_out(account);
                 inner.unsupported.insert(account, kind);
             }
             Step::LeftOut { account, why } => match why {
                 Left::NoSignIn => {
-                    inner.needs_sign_in.insert(account);
+                    // (One that signs in with a password needs that, not the provider's page.)
+                    if session.mailbox.account(account).is_some_and(|a| a.kind == AccountKind::Imap) {
+                        inner.needs_password.insert(account);
+                    } else {
+                        inner.needs_sign_in.insert(account);
+                    }
                 }
                 Left::Gone | Left::Held => {}
                 Left::Refused => add_error(&mut inner.errors, words("An account couldn't be sent and received.").to_string()),
