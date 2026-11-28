@@ -38,12 +38,6 @@ internal enum class ServerSecurity {
     }
 }
 
-/** Which part of the form is on screen: the address and password, or the servers. */
-internal enum class MailStage {
-    Address,
-    Servers,
-}
-
 /** What the owner typed in Add Account for an account that signs in with a password (IMAP, SMTP). */
 internal data class MailForm(
     /** The service the owner chose in Add Account's first step. */
@@ -51,7 +45,8 @@ internal data class MailForm(
     val email: String = "",
     val name: String = "",
     val password: String = "",
-    val stage: MailStage = MailStage.Address,
+    /** The server settings are open below the password (the owner's choice, or a lookup that needs them). */
+    val manual: Boolean = false,
     val username: String = "",
     val inHost: String = "",
     val inPort: String = "993",
@@ -209,11 +204,12 @@ internal class MailActions(
     val onChange: ((MailForm) -> MailForm) -> Unit = {},
     /** The address and password are in: the servers are looked up and, when found, checked at once. */
     val onNext: () -> Unit = {},
-    /** The owner sets the servers by hand. */
+    /** Opens or closes the server settings. */
     val onManual: () -> Unit = {},
     val onConnect: () -> Unit = {},
     /** The owner said yes to sending the password to the servers outside the address's domain. */
     val onAllowOutside: () -> Unit = {},
+    /** The owner said no to those servers. */
     val onBack: () -> Unit = {},
     val onPassword: (String) -> Unit = {},
     val onPasswordSubmit: () -> Unit = {},
@@ -293,7 +289,7 @@ internal class MailSetupController(
 
     private fun back() {
         operation++
-        edit { it.copy(stage = MailStage.Address, busy = false, notice = null, outside = emptyList()) }
+        edit { it.copy(busy = false, outside = emptyList()) }
     }
 
     /** The address and password are in: the servers are looked up, and checked at once when they were found. */
@@ -306,7 +302,7 @@ internal class MailSetupController(
             val found = api.suggest(form.email, lookUp = true)
             if (mine != operation) return@launch
             when {
-                found == null -> edit { it.copy(busy = false, stage = MailStage.Servers, notice = texts.t("MailCraft couldn't find the servers for this address. Enter them below.")) }
+                found == null -> edit { it.copy(busy = false, manual = true, notice = texts.t("MailCraft couldn't find the servers for this address. Enter them below.")) }
                 // A Microsoft address signs in on Microsoft's page: that form takes over.
                 found.microsoft -> ui.update { state -> state.copy(add = AddAccountState.Form(form.email.trim(), Notice.Microsoft)) }
                 found.found && !found.outside -> {
@@ -316,7 +312,7 @@ internal class MailSetupController(
                 else -> edit {
                     it.with(found).copy(
                         busy = false,
-                        stage = MailStage.Servers,
+                        manual = true,
                         notice = if (found.found) null else texts.t("These are the usual server names for your address. Check them with your provider, then connect."),
                     )
                 }
@@ -324,10 +320,15 @@ internal class MailSetupController(
         }
     }
 
-    /** The servers by hand, with the usual names filled in. */
+    /** Opens the server settings, the usual names filled in, or closes them. */
     private fun manual() {
         val form = form()?.form ?: return
         if (form.busy) return
+        // (Closed, or opened again with the servers already there: nothing to look for.)
+        if (form.manual || form.inHost.isNotBlank()) {
+            edit { it.copy(manual = !form.manual) }
+            return
+        }
         val mine = ++operation
         edit { it.copy(busy = true, notice = null) }
         scope.launch {
@@ -335,7 +336,7 @@ internal class MailSetupController(
             if (mine != operation) return@launch
             edit { current ->
                 val filled = if (found != null && current.inHost.isBlank()) current.with(found) else current
-                filled.copy(busy = false, stage = MailStage.Servers)
+                filled.copy(busy = false, manual = true)
             }
         }
     }
@@ -345,7 +346,7 @@ internal class MailSetupController(
         when {
             form.busy -> Unit
             !form.canGoOn -> edit { it.copy(notice = texts.t("Enter your email address and password.")) }
-            form.inHost.isBlank() -> edit { it.copy(stage = MailStage.Servers, notice = texts.t("Enter the incoming (IMAP) server.")) }
+            form.inHost.isBlank() -> edit { it.copy(manual = true, notice = texts.t("Enter the incoming (IMAP) server.")) }
             else -> attempt(++operation, allowOutside)
         }
     }
@@ -364,11 +365,11 @@ internal class MailSetupController(
                 }
                 is MailAddResult.PasswordRefused -> edit { it.copy(busy = false, notice = refusedText(texts, it.appPassword, result.reason)) }
                 is MailAddResult.Unreachable -> edit {
-                    it.copy(busy = false, stage = MailStage.Servers, notice = withReason(texts.t("MailCraft couldn't reach the server. Check its name and port, and that the phone is online."), result.reason))
+                    it.copy(busy = false, manual = true, notice = withReason(texts.t("MailCraft couldn't reach the server. Check its name and port, and that the phone is online."), result.reason))
                 }
-                is MailAddResult.OutsideDomain -> edit { it.copy(busy = false, stage = MailStage.Servers, outside = result.hosts.take(MAX_HOSTS)) }
+                is MailAddResult.OutsideDomain -> edit { it.copy(busy = false, manual = true, outside = result.hosts.take(MAX_HOSTS)) }
                 is MailAddResult.Failed -> edit {
-                    it.copy(busy = false, stage = MailStage.Servers, notice = withReason(texts.t("The account couldn't be added."), result.reason))
+                    it.copy(busy = false, manual = true, notice = withReason(texts.t("The account couldn't be added."), result.reason))
                 }
             }
         }

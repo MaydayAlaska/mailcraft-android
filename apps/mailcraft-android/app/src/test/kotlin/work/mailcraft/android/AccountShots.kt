@@ -55,7 +55,7 @@ internal object AccountShots {
     private val mailForm = MailForm(email = "ada@lumen.example", name = "Ada Lumen", password = "invented")
 
     private val servers = mailForm.copy(
-        stage = MailStage.Servers,
+        manual = true,
         username = "ada@lumen.example",
         inHost = "imap.lumen.example",
         outHost = "smtp.lumen.example",

@@ -5,6 +5,7 @@
 
 package work.mailcraft.android
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,6 +24,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.OutlinedTextField
@@ -32,6 +34,10 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
@@ -57,62 +63,77 @@ internal fun ServiceChoice(texts: Texts, onService: (AccountService) -> Unit) {
     }
 }
 
-/** Add Account for an account that signs in with a password: the address first, then the servers. */
+/**
+ * Add Account for an account that signs in with a password, on one page: the address, the name, the
+ * password, and the server settings folded under it until the owner opens them (or a lookup needs them).
+ */
 @Composable
 internal fun MailAccountForm(texts: Texts, form: MailForm, actions: MailActions) {
+    val enabled = !form.busy
     Text(form.chosen.label(texts), style = MaterialTheme.typography.titleMedium)
-    when (form.stage) {
-        MailStage.Address -> AddressPart(texts, form, actions)
-        MailStage.Servers -> ServersPart(texts, form, actions)
+    Field(texts.t("Email address"), form.email, enabled = enabled, keyboard = KeyboardType.Email) { v -> actions.onChange { it.copy(email = v) } }
+    Field(texts.t("Your name (optional)"), form.name, enabled = enabled, supporting = texts.t("What people see on the mail you send.")) { v -> actions.onChange { it.copy(name = v) } }
+    // (The user name goes before the password, as a sign-in asks for them; it is only shown with the server settings.)
+    if (form.manual) {
+        Field(texts.t("User name"), form.username, enabled = enabled, supporting = texts.t("Usually your email address.")) { v -> actions.onChange { it.copy(username = v) } }
+    }
+    PasswordField(texts, form.password, enabled = enabled, appPassword = form.appPassword) { v -> actions.onChange { it.copy(password = v) } }
+    ServerSettingsToggle(texts, form, actions)
+    if (form.manual) ServerSettings(texts, form, actions)
+    Status(texts, form, actions)
+    Button(
+        onClick = if (form.manual) actions.onConnect else actions.onNext,
+        enabled = enabled && form.canGoOn,
+        modifier = Modifier.fillMaxWidth(),
+    ) { Text(texts.t("Connect")) }
+    TextButton(onClick = actions.onClose, enabled = enabled) { Text(texts.t("Choose another service")) }
+    if (!form.manual) {
+        Text(
+            texts.t("Connect looks up your provider's servers. Only the part of your address after the @ is sent for that, never your name or password."),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 
-/** Where the last try stands, just above the buttons: the question about outside servers, why it ended, or the wait. */
+/** The row that opens or closes the server settings, its arrow pointing down while they are open. */
 @Composable
-private fun Status(texts: Texts, form: MailForm, actions: MailActions) {
-    if (form.outside.isNotEmpty()) OutsideQuestion(texts, form, actions)
-    form.notice?.let { NoticeCard(it) }
-    if (form.busy) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Gap)) {
-            CircularProgressIndicator(modifier = Modifier.size(Spinner))
-            Text(texts.t("Checking your account with its servers…"), modifier = Modifier.weight(1f))
+private fun ServerSettingsToggle(texts: Texts, form: MailForm, actions: MailActions) {
+    val label = texts.t("Server settings")
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(enabled = !form.busy, role = Role.Button, onClickLabel = label, onClick = actions.onManual)
+            .semantics { stateDescription = if (form.manual) texts.t("Open") else texts.t("Closed") }
+            .padding(vertical = ChipGap),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(ChipGap),
+    ) {
+        Icon(AppIcons.Next, contentDescription = null, modifier = Modifier.rotate(if (form.manual) OPEN_TURN else 0f))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(label, style = MaterialTheme.typography.titleSmall)
+            Text(
+                texts.t("IMAP and SMTP servers, ports and encryption. Most providers are found by themselves."),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }
 
-@Composable
-private fun AddressPart(texts: Texts, form: MailForm, actions: MailActions) {
-    Field(texts.t("Email address"), form.email, enabled = !form.busy, keyboard = KeyboardType.Email) { v -> actions.onChange { it.copy(email = v) } }
-    Field(texts.t("Your name (optional)"), form.name, enabled = !form.busy, supporting = texts.t("What people see on the mail you send.")) { v -> actions.onChange { it.copy(name = v) } }
-    PasswordField(texts, form.password, enabled = !form.busy, appPassword = form.appPassword) { v -> actions.onChange { it.copy(password = v) } }
-    Status(texts, form, actions)
-    Button(onClick = actions.onNext, enabled = form.canGoOn && !form.busy, modifier = Modifier.fillMaxWidth()) { Text(texts.t("Next")) }
-    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        TextButton(onClick = actions.onClose, enabled = !form.busy) { Text(texts.t("Choose another service")) }
-        TextButton(onClick = actions.onManual, enabled = !form.busy) { Text(texts.t("Set up manually")) }
-    }
-    Text(
-        texts.t("Next looks up your provider's servers. Only the part of your address after the @ is sent for that, never your name or password."),
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-}
+private const val OPEN_TURN = 90f
 
+/** The servers, as the owner sets them by hand. */
 @Composable
-private fun ServersPart(texts: Texts, form: MailForm, actions: MailActions) {
+private fun ServerSettings(texts: Texts, form: MailForm, actions: MailActions) {
     val enabled = !form.busy
-    Text(form.email.trim(), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
     if (form.service.isNotBlank()) {
         Text(texts.t("Settings for {name}").replace("{name}", form.service), style = MaterialTheme.typography.bodyMedium)
     }
-    PasswordField(texts, form.password, enabled = enabled, appPassword = form.appPassword) { v -> actions.onChange { it.copy(password = v) } }
-    Field(texts.t("User name"), form.username, enabled = enabled, supporting = texts.t("Usually your email address.")) { v -> actions.onChange { it.copy(username = v) } }
-
     Text(texts.t("Incoming mail (IMAP)"), style = MaterialTheme.typography.titleSmall)
     ServerFields(texts, form.inHost, form.inPort, form.inSecurity, enabled, onHost = { v -> actions.onChange { it.copy(inHost = v) } }, onPort = { v -> actions.onChange { it.copy(inPort = v) } }) { s ->
         actions.onChange { it.copy(inSecurity = s, inPort = usualPort(it.inPort, s, IMAP_PORTS)) }
     }
-
     Text(texts.t("Outgoing mail (SMTP)"), style = MaterialTheme.typography.titleSmall)
     ServerFields(texts, form.outHost, form.outPort, form.outSecurity, enabled, onHost = { v -> actions.onChange { it.copy(outHost = v) } }, onPort = { v -> actions.onChange { it.copy(outPort = v) } }) { s ->
         actions.onChange { it.copy(outSecurity = s, outPort = usualPort(it.outPort, s, SMTP_PORTS)) }
@@ -126,9 +147,19 @@ private fun ServersPart(texts: Texts, form: MailForm, actions: MailActions) {
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
-    Status(texts, form, actions)
-    Button(onClick = actions.onConnect, enabled = enabled && form.canGoOn, modifier = Modifier.fillMaxWidth()) { Text(texts.t("Connect")) }
-    TextButton(onClick = actions.onBack, enabled = enabled) { Text(texts.t("Back")) }
+}
+
+/** Where the last try stands, just above the button: the question about outside servers, why it ended, or the wait. */
+@Composable
+private fun Status(texts: Texts, form: MailForm, actions: MailActions) {
+    if (form.outside.isNotEmpty()) OutsideQuestion(texts, form, actions)
+    form.notice?.let { NoticeCard(it) }
+    if (form.busy) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Gap)) {
+            CircularProgressIndicator(modifier = Modifier.size(Spinner))
+            Text(texts.t("Checking your account with its servers…"), modifier = Modifier.weight(1f))
+        }
+    }
 }
 
 /** A host, a port and the encryption of one server. */

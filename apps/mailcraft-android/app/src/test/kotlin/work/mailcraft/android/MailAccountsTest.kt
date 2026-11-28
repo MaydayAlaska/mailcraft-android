@@ -134,7 +134,7 @@ class MailAccountsTest {
         rig.typed()
         rig.mail.onNext()
         assertTrue(api.tried.isEmpty())
-        assertEquals(MailStage.Servers, rig.form.stage)
+        assertTrue("the server settings open", rig.form.manual)
         assertEquals("imap.lumen.example", rig.form.inHost)
         assertTrue(rig.form.notice.orEmpty().contains("usual server names"))
         rig.mail.onConnect()
@@ -178,16 +178,23 @@ class MailAccountsTest {
     }
 
     @Test
-    fun manualSetupFillsTheUsualNamesWithoutLookingAnythingUp() {
+    fun theServerSettingsOpenOnThePageWithTheUsualNamesAndCloseAgain() {
         val rig = MailRig()
         rig.typed()
         rig.mail.onManual()
         assertEquals(listOf("ada@lumen.example" to false), rig.api.suggested)
-        assertEquals(MailStage.Servers, rig.form.stage)
+        assertTrue("the server settings open", rig.form.manual)
         rig.mail.onChange { it.copy(inPort = "99a3x", inHost = "imap.lumen.example") }
         assertEquals("993", rig.form.inPort)
         assertEquals(993.toUShort(), MailForm.portOf(rig.form.inPort))
         assertEquals(0.toUShort(), MailForm.portOf("99999"))
+        // Closed again, what was typed stays, and opening again looks nothing up.
+        rig.mail.onManual()
+        assertFalse(rig.form.manual)
+        rig.mail.onManual()
+        assertTrue(rig.form.manual)
+        assertEquals("imap.lumen.example", rig.form.inHost)
+        assertEquals(1, rig.api.suggested.size)
     }
 
     @Test
@@ -196,7 +203,7 @@ class MailAccountsTest {
         val rig = MailRig(api)
         rig.typed()
         rig.mail.onNext()
-        assertEquals(MailStage.Servers, rig.form.stage)
+        assertTrue("the server settings open", rig.form.manual)
         assertTrue(rig.form.notice.orEmpty().contains("couldn't reach"))
     }
 
