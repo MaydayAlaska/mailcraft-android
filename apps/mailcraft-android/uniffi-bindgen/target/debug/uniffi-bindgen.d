@@ -1,1 +1,0 @@
-/home/loris/Documenti/Progetti/mailcraft-android/apps/mailcraft-android/uniffi-bindgen/target/debug/uniffi-bindgen: /home/loris/Documenti/Progetti/mailcraft-android/apps/mailcraft-android/uniffi-bindgen/src/main.rs

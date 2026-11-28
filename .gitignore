@@ -8,3 +8,6 @@ plan/
 /.claude/
 /target-*/
 /craft-fonts/
+
+# The uniffi-bindgen helper's own build output
+/apps/mailcraft-android/uniffi-bindgen/target/
