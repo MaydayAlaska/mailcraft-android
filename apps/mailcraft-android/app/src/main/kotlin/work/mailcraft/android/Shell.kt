@@ -228,7 +228,9 @@ private fun AppFrame(
         actions.accounts.onLeaveAdd()
         nav = nav.leaveAddAccount()
     }
-    BackHandler(enabled = back != null) { if (nav.adding) leaveAdd() else back?.let { nav = it } }
+    BackHandler(enabled = back != null) {
+        if (nav.adding) addAccountBack(adding, leaveAdd, actions.accounts.onChooseAgain) else back?.let { nav = it }
+    }
     // An account is in: the screen closes.
     LaunchedEffect(adding) {
         if (adding is AddAccountState.Done) leaveAdd()
@@ -630,4 +632,9 @@ private fun Tab.icon(): ImageVector = when (this) {
     Tab.Calendar -> AppIcons.Calendar
     Tab.People -> AppIcons.People
     Tab.Tasks -> AppIcons.Tasks
+}
+
+/** The system's Back on Add Account: from a form, to the choice of service; else out of Add Account. */
+private fun addAccountBack(state: AddAccountState, leave: () -> Unit, chooseAgain: () -> Unit) {
+    if (state.leavesOnBack) leave() else chooseAgain()
 }

@@ -63,6 +63,12 @@ internal object AccountShots {
         outPort = "587",
     )
 
+    /** Add Account's first step: the choice of service. */
+    @Composable
+    fun Choose() = Themed {
+        AddAccountScreen(EnglishTexts, AddAccountState.Choose, none, onBack = {})
+    }
+
     /** Add Account's form for another kind of account: the address part. */
     @Composable
     fun MailAddress() = Themed {

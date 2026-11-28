@@ -278,8 +278,43 @@ internal sealed interface Notice {
     }
 }
 
+/** The services Add Account offers first, by name only (never a provider's logo). */
+internal enum class AccountService {
+    Microsoft,
+    Gmail,
+    ICloud,
+    Yahoo,
+    Other,
+    ;
+
+    fun label(texts: Texts): String = when (this) {
+        Microsoft -> texts.t("Outlook, Hotmail or Microsoft 365")
+        Gmail -> texts.t("Gmail")
+        ICloud -> texts.t("iCloud Mail")
+        Yahoo -> texts.t("Yahoo Mail")
+        Other -> texts.t("Other email account")
+    }
+
+    fun description(texts: Texts): String = when (this) {
+        Microsoft -> texts.t("Personal, work or school accounts. You sign in on Microsoft's own page.")
+        Gmail -> texts.t("Uses an app password from your Google account's security settings.")
+        ICloud -> texts.t("Uses an app-specific password from your Apple account settings.")
+        Yahoo -> texts.t("Uses an app password from your Yahoo account's security settings.")
+        Other -> texts.t("Any provider with IMAP: you can set the servers yourself.")
+    }
+
+    /** The provider wants an app password, not the everyday one. */
+    val appPassword: Boolean get() = this == Gmail || this == ICloud || this == Yahoo
+}
+
 /** What the Add Account screen is showing. */
 internal sealed interface AddAccountState {
+    /** The first step: which service to connect. */
+    data object Choose : AddAccountState
+
+    /** Back leaves Add Account from here (the first step, or while Microsoft's page is open); from a form it goes to the first step. */
+    val leavesOnBack: Boolean get() = this is Choose || this is Waiting || this is Done
+
     /** The form: the address typed (it is only a hint for Microsoft's page), and why the last try ended. */
     data class Form(val email: String = "", val notice: Notice? = null, val keep: KeepChoice = KeepChoice()) : AddAccountState
 
@@ -360,7 +395,7 @@ internal data class StatusKey(val account: ULong, val permission: PermissionKind
 
 /** Everything the account screens draw that isn't the list of accounts. */
 internal data class AccountsUi(
-    val add: AddAccountState = AddAccountState.Form(),
+    val add: AddAccountState = AddAccountState.Choose,
     val statuses: Map<StatusKey, PermissionStatus> = emptyMap(),
     val question: QuestionState? = null,
     /** The account the owner is asked to confirm removing. */
@@ -407,6 +442,10 @@ internal class AccountActions(
     val onRetrySave: () -> Unit = {},
     /** Accounts that sign in with a password: Add Account's form and the password question. */
     val mail: MailActions = MailActions(),
+    /** The service the owner chose in Add Account's first step. */
+    val onService: (AccountService) -> Unit = {},
+    /** Back to Add Account's first step, the choice of service. */
+    val onChooseAgain: () -> Unit = {},
     /** The owner asks to type an account's password again. */
     val onPasswordAgain: (AccountItem) -> Unit = {},
 )

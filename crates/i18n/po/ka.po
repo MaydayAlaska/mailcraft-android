@@ -1172,11 +1172,6 @@ msgstr "კიდევ ერთი ანგარიშის დამატ
 msgid "Add another e-mail address"
 msgstr "კიდევ ერთი ელფოსტის მისამართის დამატება"
 
-#. android
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailAccountScreens.kt
-msgid "Add another email account"
-msgstr ""
-
 #. interface
 #: crates/ui-egui/src/forms.rs
 #, fuzzy
@@ -1824,6 +1819,11 @@ msgstr "უპასუხეთ მოწვევას. გკითხავ
 #, fuzzy
 msgid "Any other mail server"
 msgstr "ნებისმიერი სხვა საფოსტო სერვერი"
+
+#. android
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Accounts.kt
+msgid "Any provider with IMAP: you can set the servers yourself."
+msgstr ""
 
 #. interface
 #: crates/ui-egui/src/graph_switch.rs
@@ -3566,6 +3566,11 @@ msgstr "აირჩიეთ პირველი და ბოლო დღ�
 #, fuzzy
 msgid "Choose a folder"
 msgstr "აირჩიეთ საქაღალდე"
+
+#. android
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AccountScreens.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailAccountScreens.kt
+msgid "Choose another service"
+msgstr ""
 
 #. interface
 #: crates/ui-egui/src/signatures.rs
@@ -6799,6 +6804,11 @@ msgstr "ჯერ სათაური მიუთითეთ"
 msgid "Give the report a title, on one line and in 200 characters at most."
 msgstr "მიეცით მოხსენებას სათაური, ერთ სტრიქონზე და მაქსიმუმ 200 სიმბოლო."
 
+#. android
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Accounts.kt
+msgid "Gmail"
+msgstr ""
+
 #. ribbon
 #: crates/ui-egui/src/ribbon.rs
 #, fuzzy
@@ -6854,11 +6864,6 @@ msgid "Gmail wouldn't move {n} message; it stays where Gmail has it"
 msgid_plural "Gmail wouldn't move {n} messages; they stay where Gmail has them"
 msgstr[0] "Gmail-მა {n} წერილი ვერ გადაიტანა; ის იქ რჩება, სადაც Gmail-ში იყო"
 msgstr[1] "Gmail-მა {n} წერილი ვერ გადაიტანა; ისინი იქ რჩება, სადაც Gmail-ში იყო"
-
-#. android
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailAccountScreens.kt
-msgid "Gmail, iCloud, Yahoo, Fastmail, or your own provider's mail over IMAP. You type your password here; it is kept in this phone's secure store."
-msgstr ""
 
 #. interface
 #: crates/ui-egui/src/security.rs
@@ -12577,7 +12582,7 @@ msgid "Other addresses you send from"
 msgstr "სხვა მისამართები, საიდანაც აგზავნით"
 
 #. android
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailAccountScreens.kt
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Accounts.kt
 msgid "Other email account"
 msgstr ""
 
@@ -12646,6 +12651,11 @@ msgstr "Outlook-ის რჩეულები გამორთულია: 
 #, fuzzy
 msgid "Outlook's Favorites can't be shown for this account, so the ones kept in MailCraft are. File › Options can ask again."
 msgstr "ამ ანგარიშისთვის Outlook-ის რჩეულების ჩვენება შეუძლებელია, ამიტომ ნაჩვენებია MailCraft-ში შენახული რჩეულები. „ფაილი › პარამეტრები“ ხელახლა იკითხავს."
+
+#. android
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Accounts.kt
+msgid "Outlook, Hotmail or Microsoft 365"
+msgstr ""
 
 #. name
 #: crates/ui-egui/src/account_setup.rs
@@ -12856,6 +12866,11 @@ msgstr "მოსაწვევი ადამიანები"
 #, fuzzy
 msgid "Permissions"
 msgstr "ნებართვები"
+
+#. android
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Accounts.kt
+msgid "Personal, work or school accounts. You sign in on Microsoft's own page."
+msgstr ""
 
 #. android, interface
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/PeopleScreen.kt crates/ui-egui/src/forms.rs crates/ui-egui/src/merge_contacts.rs crates/ui-egui/src/signatures.rs
@@ -21381,6 +21396,21 @@ msgstr "მომხმარებლის სახელი: {name}"
 msgid "Username"
 msgstr "მომხმარებლის სახელი"
 
+#. android
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Accounts.kt
+msgid "Uses an app password from your Google account's security settings."
+msgstr ""
+
+#. android
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Accounts.kt
+msgid "Uses an app password from your Yahoo account's security settings."
+msgstr ""
+
+#. android
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Accounts.kt
+msgid "Uses an app-specific password from your Apple account settings."
+msgstr ""
+
 #. interface
 #: crates/ui-egui/src/account_setup.rs
 #, fuzzy
@@ -21785,6 +21815,11 @@ msgstr "სადაც ისინი განსხვავდება, �
 msgid "Whether it is held online is for its organizer to say."
 msgstr "ონლაინ ჩატარდება თუ არა, ამას ორგანიზატორი წყვეტს."
 
+#. android
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailAccountScreens.kt
+msgid "Which account do you want to add?"
+msgstr ""
+
 #. interface
 #: crates/ui-egui/src/security.rs
 #, fuzzy
@@ -22001,8 +22036,8 @@ msgstr "წწწწ-თთ-დდ"
 msgid "Yahoo"
 msgstr "Yahoo"
 
-#. name
-#: crates/ui-egui/src/account_setup.rs
+#. android, name
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Accounts.kt crates/ui-egui/src/account_setup.rs
 #, fuzzy
 msgid "Yahoo Mail"
 msgstr "Yahoo Mail"
@@ -23268,6 +23303,11 @@ msgstr "საათი"
 #, fuzzy
 msgid "iCloud"
 msgstr "iCloud"
+
+#. android
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Accounts.kt
+msgid "iCloud Mail"
+msgstr ""
 
 #. name
 #: crates/ui-egui/src/account_setup.rs

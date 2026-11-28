@@ -57,6 +57,7 @@ class AccountsHubTest {
         val window = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
         val seen = mutableListOf<AddAccountState>()
         window.launch { hub.controller.ui.collect { seen.add(it.add) } }
+        hub.controller.actions().onService(AccountService.Microsoft)
         hub.controller.actions().onEmail("ada@example.org")
         hub.controller.actions().onSignIn()
         assertEquals(AddAccountState.Waiting("ada@example.org"), hub.controller.ui.value.add)

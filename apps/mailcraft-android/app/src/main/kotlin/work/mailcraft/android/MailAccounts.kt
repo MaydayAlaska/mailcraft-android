@@ -46,6 +46,8 @@ internal enum class MailStage {
 
 /** What the owner typed in Add Account for an account that signs in with a password (IMAP, SMTP). */
 internal data class MailForm(
+    /** The service the owner chose in Add Account's first step. */
+    val chosen: AccountService = AccountService.Other,
     val email: String = "",
     val name: String = "",
     val password: String = "",
@@ -92,7 +94,7 @@ internal data class MailForm(
         outPort = found.outgoing.port.toString(),
         outSecurity = found.outgoing.security,
         service = found.service,
-        appPassword = found.appPassword,
+        appPassword = found.appPassword || chosen.appPassword,
     )
 
     /** Enough is typed to look the servers up: an address with a domain, and a password. */
@@ -202,9 +204,7 @@ internal data class PasswordAsk(val account: ULong, val email: String, val passw
 /** What the mail account screens ask of the app. */
 @Suppress("LongParameterList")
 internal class MailActions(
-    /** Add Account shows the form for another kind of account (IMAP). */
-    val onOpen: () -> Unit = {},
-    /** Back to the Microsoft form. */
+    /** Back to the choice of service. */
     val onClose: () -> Unit = {},
     val onChange: ((MailForm) -> MailForm) -> Unit = {},
     /** The address and password are in: the servers are looked up and, when found, checked at once. */
@@ -238,7 +238,6 @@ internal class MailSetupController(
     private val accounts: () -> List<AccountItem>,
 ) {
     fun actions(): MailActions = MailActions(
-        onOpen = ::open,
         onClose = ::close,
         onChange = ::change,
         onNext = ::next,
@@ -261,17 +260,14 @@ internal class MailSetupController(
         if (add is AddAccountState.Mail) state.copy(add = add.copy(form = change(add.form))) else state
     }
 
-    private fun open() = ui.update { state ->
-        val email = (state.add as? AddAccountState.Form)?.email.orEmpty()
-        state.copy(add = AddAccountState.Mail(MailForm(email = email)))
-    }
-
     private fun close() {
         operation++
-        ui.update { state ->
-            val email = (state.add as? AddAccountState.Mail)?.form?.email.orEmpty()
-            state.copy(add = AddAccountState.Form(email))
-        }
+        ui.update { it.copy(add = AddAccountState.Choose) }
+    }
+
+    /** What a try under way comes back with is no longer shown (the owner left the form). */
+    fun forget() {
+        operation++
     }
 
     private fun change(change: (MailForm) -> MailForm) = edit { before ->

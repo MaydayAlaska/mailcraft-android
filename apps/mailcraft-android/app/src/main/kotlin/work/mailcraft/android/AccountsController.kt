@@ -68,6 +68,8 @@ internal class AccountsController(
         onDismissInterrupted = ::dismissInterrupted,
         onRetrySave = { scope.launch { retrySave() } },
         mail = mail.actions(),
+        onService = ::chooseService,
+        onChooseAgain = ::chooseAgain,
         onPasswordAgain = mail::askPassword,
     )
 
@@ -116,13 +118,13 @@ internal class AccountsController(
         is AddAccountState.Form -> add.keep
         is AddAccountState.Approval -> add.keep
         is AddAccountState.Waiting -> add.keep
-        is AddAccountState.Mail, is AddAccountState.Done -> KeepChoice()
+        is AddAccountState.Choose, is AddAccountState.Mail, is AddAccountState.Done -> KeepChoice()
     }
 
     private fun emailOf(add: AddAccountState): String? = when (add) {
         is AddAccountState.Form -> add.email
         is AddAccountState.Approval -> add.email
-        is AddAccountState.Waiting, is AddAccountState.Mail, is AddAccountState.Done -> null
+        is AddAccountState.Choose, is AddAccountState.Waiting, is AddAccountState.Mail, is AddAccountState.Done -> null
     }
 
     /** Which sign-in owns the Add Account screen: a result of an earlier one is never shown. */
@@ -201,11 +203,30 @@ internal class AccountsController(
         }
     }
 
-    /** Leaves Add Account: the form is as new, and a sign-in still queued there never begins. */
+    /** Leaves Add Account: it opens on the choice of service again, and a sign-in still queued there never begins. */
     private fun leaveAdd() {
         queued = 0L
         signInOperation++
-        ui.update { it.copy(add = AddAccountState.Form()) }
+        mail.forget()
+        ui.update { it.copy(add = AddAccountState.Choose) }
+    }
+
+    /** The owner chose a service: Microsoft's sign-in, or the form for an account that signs in with a password. */
+    private fun chooseService(service: AccountService) = ui.update { state ->
+        if (state.add !is AddAccountState.Choose) {
+            state
+        } else if (service == AccountService.Microsoft) {
+            state.copy(add = AddAccountState.Form())
+        } else {
+            state.copy(add = AddAccountState.Mail(MailForm(chosen = service, appPassword = service.appPassword)))
+        }
+    }
+
+    /** Back to the choice of service from a form (not while Microsoft's page is open: Cancel is for that). */
+    private fun chooseAgain() {
+        if (ui.value.add is AddAccountState.Waiting) return
+        mail.forget()
+        ui.update { it.copy(add = AddAccountState.Choose) }
     }
 
     /** The form for an account the owner has, its address as the hint; a sign-in that waits is left as it is. */

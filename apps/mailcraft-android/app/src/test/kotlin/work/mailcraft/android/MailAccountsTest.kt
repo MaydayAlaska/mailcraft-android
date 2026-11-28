@@ -85,21 +85,30 @@ private class MailRig(val api: FakeMailApi = FakeMailApi()) {
     val mail = actions.mail
     val form get() = (ui.add as AddAccountState.Mail).form
 
-    fun typed(email: String = "ada@lumen.example", password: String = "correct horse") {
-        mail.onOpen()
+    fun typed(email: String = "ada@lumen.example", password: String = "correct horse", service: AccountService = AccountService.Other) {
+        actions.onService(service)
         mail.onChange { it.copy(email = email, password = password) }
     }
 }
 
 class MailAccountsTest {
     @Test
-    fun theOtherAccountFormTakesTheAddressTypedForMicrosoftAndBackReturnsIt() {
+    fun addAccountOpensOnTheChoiceOfServiceAndEachChoiceHasItsForm() {
         val rig = MailRig()
-        rig.actions.onEmail("ada@lumen.example")
-        rig.mail.onOpen()
-        assertEquals("ada@lumen.example", rig.form.email)
+        assertEquals(AddAccountState.Choose, rig.ui.add)
+        rig.actions.onService(AccountService.Microsoft)
+        assertEquals(AddAccountState.Form(), rig.ui.add)
+        rig.actions.onChooseAgain()
+        assertEquals(AddAccountState.Choose, rig.ui.add)
+        rig.actions.onService(AccountService.Gmail)
+        assertEquals(AccountService.Gmail, rig.form.chosen)
+        assertTrue("Gmail wants an app password, said before anything is typed", rig.form.appPassword)
         rig.mail.onClose()
-        assertEquals(AddAccountState.Form("ada@lumen.example"), rig.ui.add)
+        assertEquals(AddAccountState.Choose, rig.ui.add)
+        rig.actions.onService(AccountService.Other)
+        assertFalse(rig.form.appPassword)
+        assertTrue(AddAccountState.Choose.leavesOnBack)
+        assertFalse(rig.ui.add.leavesOnBack)
     }
 
     @Test

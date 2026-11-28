@@ -93,6 +93,7 @@ class FirstSyncTest {
 
     private fun addAccount(keep: (AccountActions) -> Unit = {}) {
         val actions = hub.controller.actions()
+        actions.onService(AccountService.Microsoft)
         actions.onEmail("ada@example.org")
         keep(actions)
         actions.onSignIn()
@@ -172,6 +173,7 @@ class FirstSyncTest {
             },
         )
         val actions = hub.controller.actions()
+        actions.onService(AccountService.Microsoft)
         actions.onEmail("ada@example.org")
         actions.onSignIn()
         // The first ask was refused; nothing is left asked for to start later by itself.
@@ -319,6 +321,7 @@ class FirstSyncTest {
             },
         )
         val actions = hub.controller.actions()
+        actions.onService(AccountService.Microsoft)
         actions.onEmail("ada@example.org")
         actions.onSignIn()
         assertTrue(rounds.isEmpty())

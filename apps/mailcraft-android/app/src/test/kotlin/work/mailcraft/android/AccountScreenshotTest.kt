@@ -119,6 +119,12 @@ class AccountScreenshotTest {
     fun settingsRowsLight100() = shoot("settings_with_accounts_light_100", false, 1f) { AccountShots.SettingsRows() }
 
     @Test
+    fun chooseLight100() = shoot("add_account_choose_light_100", false, 1f) { AccountShots.Choose() }
+
+    @Test
+    fun chooseDark200() = shoot("add_account_choose_dark_200", true, 2f, tall = true) { AccountShots.Choose() }
+
+    @Test
     fun mailAddressLight100() = shoot("add_mail_account_light_100", false, 1f) { AccountShots.MailAddress() }
 
     @Test

@@ -974,11 +974,6 @@ msgstr ""
 msgid "Add another e-mail address"
 msgstr ""
 
-#. android
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailAccountScreens.kt
-msgid "Add another email account"
-msgstr ""
-
 #. interface
 #: crates/ui-egui/src/forms.rs
 msgid "Add another phone number"
@@ -1515,6 +1510,11 @@ msgstr ""
 #. name
 #: crates/ui-egui/src/account_setup.rs
 msgid "Any other mail server"
+msgstr ""
+
+#. android
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Accounts.kt
+msgid "Any provider with IMAP: you can set the servers yourself."
 msgstr ""
 
 #. interface
@@ -2962,6 +2962,11 @@ msgstr ""
 #. interface
 #: crates/ui-egui/src/forms.rs
 msgid "Choose a folder"
+msgstr ""
+
+#. android
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AccountScreens.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailAccountScreens.kt
+msgid "Choose another service"
 msgstr ""
 
 #. interface
@@ -5643,6 +5648,11 @@ msgstr ""
 msgid "Give the report a title, on one line and in 200 characters at most."
 msgstr ""
 
+#. android
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Accounts.kt
+msgid "Gmail"
+msgstr ""
+
 #. ribbon
 #: crates/ui-egui/src/ribbon.rs
 msgid ""
@@ -5688,11 +5698,6 @@ msgid "Gmail wouldn't move {n} message; it stays where Gmail has it"
 msgid_plural "Gmail wouldn't move {n} messages; they stay where Gmail has them"
 msgstr[0] ""
 msgstr[1] ""
-
-#. android
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailAccountScreens.kt
-msgid "Gmail, iCloud, Yahoo, Fastmail, or your own provider's mail over IMAP. You type your password here; it is kept in this phone's secure store."
-msgstr ""
 
 #. interface
 #: crates/ui-egui/src/security.rs
@@ -10433,7 +10438,7 @@ msgid "Other addresses you send from"
 msgstr ""
 
 #. android
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailAccountScreens.kt
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Accounts.kt
 msgid "Other email account"
 msgstr ""
 
@@ -10490,6 +10495,11 @@ msgstr ""
 #. interface
 #: crates/ui-egui/src/nav.rs
 msgid "Outlook's Favorites can't be shown for this account, so the ones kept in MailCraft are. File › Options can ask again."
+msgstr ""
+
+#. android
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Accounts.kt
+msgid "Outlook, Hotmail or Microsoft 365"
 msgstr ""
 
 #. name
@@ -10665,6 +10675,11 @@ msgstr ""
 #. interface, name
 #: crates/ui-egui/src/folder_properties.rs
 msgid "Permissions"
+msgstr ""
+
+#. android
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Accounts.kt
+msgid "Personal, work or school accounts. You sign in on Microsoft's own page."
 msgstr ""
 
 #. android, interface
@@ -17742,6 +17757,21 @@ msgstr ""
 msgid "Username"
 msgstr ""
 
+#. android
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Accounts.kt
+msgid "Uses an app password from your Google account's security settings."
+msgstr ""
+
+#. android
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Accounts.kt
+msgid "Uses an app password from your Yahoo account's security settings."
+msgstr ""
+
+#. android
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Accounts.kt
+msgid "Uses an app-specific password from your Apple account settings."
+msgstr ""
+
 #. interface
 #: crates/ui-egui/src/account_setup.rs
 msgid "Usually the whole address"
@@ -18079,6 +18109,11 @@ msgstr ""
 msgid "Whether it is held online is for its organizer to say."
 msgstr ""
 
+#. android
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailAccountScreens.kt
+msgid "Which account do you want to add?"
+msgstr ""
+
 #. interface
 #: crates/ui-egui/src/security.rs
 msgid "Which keys your GnuPG trusts fully, last read: {when}. It is read again when MailCraft comes back to the front, and by Refresh."
@@ -18255,8 +18290,8 @@ msgstr ""
 msgid "Yahoo"
 msgstr ""
 
-#. name
-#: crates/ui-egui/src/account_setup.rs
+#. android, name
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Accounts.kt crates/ui-egui/src/account_setup.rs
 msgid "Yahoo Mail"
 msgstr ""
 
@@ -19313,6 +19348,11 @@ msgstr ""
 #. name
 #: crates/ui-egui/src/account_setup.rs
 msgid "iCloud"
+msgstr ""
+
+#. android
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Accounts.kt
+msgid "iCloud Mail"
 msgstr ""
 
 #. name

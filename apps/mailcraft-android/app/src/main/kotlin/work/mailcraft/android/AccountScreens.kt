@@ -55,12 +55,14 @@ private val ChipGap = 8.dp
 /** Add Account: Microsoft first, then any other mail account. Its faces are the form, the wait, what to do when an administrator has to approve, and the form for an account that signs in with a password. */
 @Composable
 internal fun AddAccountScreen(texts: Texts, state: AddAccountState, actions: AccountActions, onBack: () -> Unit) {
+    // (Back from a form goes to the choice of service; from the choice, or while Microsoft's page is open, it leaves.)
+    val back = if (state.leavesOnBack) onBack else actions.onChooseAgain
     Scaffold(
         topBar = {
             TopAppBar(
                 title = { Text(texts.t("Add account"), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) { Icon(AppIcons.Back, contentDescription = texts.t("Back")) }
+                    IconButton(onClick = back) { Icon(AppIcons.Back, contentDescription = texts.t("Back")) }
                 },
             )
         },
@@ -70,6 +72,7 @@ internal fun AddAccountScreen(texts: Texts, state: AddAccountState, actions: Acc
             verticalArrangement = Arrangement.spacedBy(Gap),
         ) {
             when (state) {
+                is AddAccountState.Choose -> ServiceChoice(texts, actions.onService)
                 is AddAccountState.Form -> AddAccountForm(texts, state, actions)
                 is AddAccountState.Waiting -> SignInWaiting(texts, actions.onCancelSignIn)
                 is AddAccountState.Approval -> ApprovalHelp(texts, state, actions)
@@ -102,8 +105,7 @@ private fun AddAccountForm(texts: Texts, state: AddAccountState.Form, actions: A
     Button(onClick = actions.onSignIn, modifier = Modifier.fillMaxWidth()) {
         Text(texts.t("Sign in with Microsoft"))
     }
-    HorizontalDivider(modifier = Modifier.padding(vertical = Gap))
-    OtherAccountOffer(texts, actions.mail)
+    TextButton(onClick = actions.onChooseAgain) { Text(texts.t("Choose another service")) }
 }
 
 /** What the phone keeps of the new account's mail: the defaults chosen, so the owner can just go on. */

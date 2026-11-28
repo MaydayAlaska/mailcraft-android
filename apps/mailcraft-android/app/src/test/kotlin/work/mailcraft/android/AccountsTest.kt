@@ -81,6 +81,11 @@ private class Rig(val api: FakeApi = FakeApi()) {
     )
     val ui get() = controller.ui.value
     val actions = controller.actions()
+
+    // (Add Account's first step: these tests are about Microsoft's sign-in.)
+    init {
+        actions.onService(AccountService.Microsoft)
+    }
 }
 
 class AccountsTest {
@@ -106,6 +111,7 @@ class AccountsTest {
         rig.actions.onEmail("ada@example.org")
         rig.actions.onSignIn()
         rig.actions.onLeaveAdd()
+        rig.actions.onService(AccountService.Microsoft)
         rig.actions.onEmail("ada@example.org")
         rig.actions.onSignIn()
         assertEquals(AddAccountState.Waiting("ada@example.org"), rig.ui.add)
@@ -155,10 +161,10 @@ class AccountsTest {
         rig.actions.onEmail("ada@example.org")
         rig.actions.onSignIn()
         rig.actions.onLeaveAdd()
-        assertEquals(AddAccountState.Form(), rig.ui.add)
+        assertEquals(AddAccountState.Choose, rig.ui.add)
         api.signedIn = SignInResult.Declined
         api.gate?.complete(Unit)
-        assertEquals(AddAccountState.Form(), rig.ui.add)
+        assertEquals(AddAccountState.Choose, rig.ui.add)
     }
 
     @Test
@@ -425,6 +431,7 @@ class AccountsTest {
         rig.actions.onSignIn()
         // The owner leaves Add Account while Microsoft's page is open, comes back and signs in again.
         rig.actions.onLeaveAdd()
+        rig.actions.onService(AccountService.Microsoft)
         rig.actions.onEmail("ada@example.org")
         rig.actions.onSignIn()
         // The first is called off and the second waits for it to be over: it hasn't begun.
@@ -447,6 +454,7 @@ class AccountsTest {
         val rig = Rig(api)
         for (email in listOf("a@example.org", "b@example.org", "c@example.org")) {
             rig.actions.onLeaveAdd()
+            rig.actions.onService(AccountService.Microsoft)
             rig.actions.onEmail(email)
             rig.actions.onSignIn()
         }
@@ -468,13 +476,14 @@ class AccountsTest {
         rig.actions.onEmail("a@example.org")
         rig.actions.onSignIn()
         rig.actions.onLeaveAdd()
+        rig.actions.onService(AccountService.Microsoft)
         rig.actions.onEmail("b@example.org")
         rig.actions.onSignIn()
         // The owner leaves B's waiting screen (the app's own Back), and starts nothing else.
         rig.actions.onLeaveAdd()
         first.complete(Unit)
         assertEquals(listOf("a@example.org"), api.signIns)
-        assertEquals(AddAccountState.Form(), rig.ui.add)
+        assertEquals(AddAccountState.Choose, rig.ui.add)
     }
 
     @Test
@@ -488,6 +497,7 @@ class AccountsTest {
         rig.actions.onEmail("a@example.org")
         rig.actions.onSignIn()
         rig.actions.onLeaveAdd()
+        rig.actions.onService(AccountService.Microsoft)
         rig.actions.onEmail("b@example.org")
         rig.actions.onSignIn()
         // Cancel on B's waiting screen, while A is still being called off.

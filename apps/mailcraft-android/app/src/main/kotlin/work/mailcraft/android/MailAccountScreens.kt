@@ -24,7 +24,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -43,22 +43,24 @@ private val Spinner = 28.dp
 private val ChipGap = 8.dp
 private val PortWidth = 112.dp
 
-/** Under the Microsoft form: the way to any other mail account (IMAP and SMTP). */
+/** Add Account's first step: which service to connect, by name (never a provider's logo). */
 @Composable
-internal fun OtherAccountOffer(texts: Texts, actions: MailActions) {
-    Text(texts.t("Other email account"), style = MaterialTheme.typography.titleMedium)
-    Text(
-        texts.t("Gmail, iCloud, Yahoo, Fastmail, or your own provider's mail over IMAP. You type your password here; it is kept in this phone's secure store."),
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-    OutlinedButton(onClick = actions.onOpen, modifier = Modifier.fillMaxWidth()) { Text(texts.t("Add another email account")) }
+internal fun ServiceChoice(texts: Texts, onService: (AccountService) -> Unit) {
+    Text(texts.t("Which account do you want to add?"), style = MaterialTheme.typography.titleMedium)
+    AccountService.entries.forEach { service ->
+        OutlinedCard(onClick = { onService(service) }, modifier = Modifier.fillMaxWidth()) {
+            Column(modifier = Modifier.padding(Gutter), verticalArrangement = Arrangement.spacedBy(ChipGap / 2)) {
+                Text(service.label(texts), style = MaterialTheme.typography.titleSmall)
+                Text(service.description(texts), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
 }
 
 /** Add Account for an account that signs in with a password: the address first, then the servers. */
 @Composable
 internal fun MailAccountForm(texts: Texts, form: MailForm, actions: MailActions) {
-    Text(texts.t("Other email account"), style = MaterialTheme.typography.titleMedium)
+    Text(form.chosen.label(texts), style = MaterialTheme.typography.titleMedium)
     when (form.stage) {
         MailStage.Address -> AddressPart(texts, form, actions)
         MailStage.Servers -> ServersPart(texts, form, actions)
@@ -86,7 +88,7 @@ private fun AddressPart(texts: Texts, form: MailForm, actions: MailActions) {
     Status(texts, form, actions)
     Button(onClick = actions.onNext, enabled = form.canGoOn && !form.busy, modifier = Modifier.fillMaxWidth()) { Text(texts.t("Next")) }
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        TextButton(onClick = actions.onClose, enabled = !form.busy) { Text(texts.t("Back")) }
+        TextButton(onClick = actions.onClose, enabled = !form.busy) { Text(texts.t("Choose another service")) }
         TextButton(onClick = actions.onManual, enabled = !form.busy) { Text(texts.t("Set up manually")) }
     }
     Text(
